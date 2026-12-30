@@ -76,6 +76,10 @@ final class FINDRSessionController {
         await clearSession()
     }
 
+    func clearAfterAccountDeletion() async {
+        await clearSession()
+    }
+
     func sendAuthorized(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         guard let client else { throw FINDRAuthClientError.missingBaseURL }
         var authenticatedRequest = request

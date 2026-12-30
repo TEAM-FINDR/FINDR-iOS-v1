@@ -7,7 +7,7 @@ struct ContentView: View {
     @AppStorage("FINDR.explore.ignoredOpportunityIDs") private var ignoredExploreOpportunityIDsStorage = ""
     @AppStorage("FINDR.isLoggedOut") private var isLoggedOut = false
     @State private var accountConfirmation: AccountConfirmation?
-    @State private var withdrawalUnavailable = false
+    @State private var isWithdrawalReauthPresented = false
     @State private var profileSyncMessage: String?
     @State private var hasRestoredSession = false
     @StateObject private var connectivity = FINDRConnectivity()
@@ -52,7 +52,7 @@ struct ContentView: View {
                         navigationPath.removeAll()
                         Task { await authSession.logout() }
                     } else {
-                        withdrawalUnavailable = true
+                        isWithdrawalReauthPresented = true
                     }
                 }).zIndex(20)
             }
@@ -97,8 +97,16 @@ struct ContentView: View {
                 }
             }
         }
+        .sheet(isPresented: $isWithdrawalReauthPresented) {
+            AccountWithdrawalReauthView(session: authSession) {
+                isLoggedOut = true
+                didCompleteOnboarding = false
+                profile = FINDROnboardingProfile()
+                FINDRProfileStore.save(profile)
+                navigationPath.removeAll()
+            }
+        }
         .animation(.easeInOut(duration: 0.2), value: savedRemovalToastOpportunity)
-        .alert("회원 탈퇴 서비스 미연결", isPresented: $withdrawalUnavailable) { Button("확인", role: .cancel) {} } message: { Text("계정 삭제 서비스가 연결되어 있지 않아 탈퇴를 처리할 수 없어요.") }
     }
 
     private var appContent: some View {
