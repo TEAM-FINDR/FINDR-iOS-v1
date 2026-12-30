@@ -15,6 +15,7 @@ let project = Project(
                         "UIColorName": "",
                         "UIImageName": ""
                     ],
+                    "FINDRAPIBaseURL": "$(FINDR_API_BASE_URL)",
                     "UIAppFonts": [
                         "NotoSansKR[wght].ttf"
                     ]

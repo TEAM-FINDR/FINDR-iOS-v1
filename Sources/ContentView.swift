@@ -9,6 +9,7 @@ struct ContentView: View {
     @State private var accountConfirmation: AccountConfirmation?
     @State private var withdrawalUnavailable = false
     @StateObject private var connectivity = FINDRConnectivity()
+    @State private var authSession = FINDRSessionController()
     @State private var selectedTab: FINDRTab = .home
     @State private var navigationPath: [FINDRNavigationDestination] = []
     @State private var exploreQuery = ""
@@ -41,7 +42,13 @@ struct ContentView: View {
             if let kind = accountConfirmation {
                 AccountConfirmationOverlay(kind: kind, onCancel: { accountConfirmation = nil }, onConfirm: {
                     accountConfirmation = nil
-                    if kind == .logout { isLoggedOut = true; navigationPath.removeAll() } else { withdrawalUnavailable = true }
+                    if kind == .logout {
+                        isLoggedOut = true
+                        navigationPath.removeAll()
+                        Task { await authSession.logout() }
+                    } else {
+                        withdrawalUnavailable = true
+                    }
                 }).zIndex(20)
             }
             if savedRemovalToastOpportunity != nil {
@@ -50,6 +57,10 @@ struct ContentView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .task {
+            await authSession.restoreSession()
+            if authSession.isAuthenticated { isLoggedOut = false }
+        }
         .animation(.easeInOut(duration: 0.2), value: savedRemovalToastOpportunity)
         .alert("회원 탈퇴 서비스 미연결", isPresented: $withdrawalUnavailable) { Button("확인", role: .cancel) {} } message: { Text("계정 삭제 서비스가 연결되어 있지 않아 탈퇴를 처리할 수 없어요.") }
     }
