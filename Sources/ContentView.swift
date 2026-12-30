@@ -9,6 +9,7 @@ struct ContentView: View {
     @State private var accountConfirmation: AccountConfirmation?
     @State private var withdrawalUnavailable = false
     @State private var profileSyncMessage: String?
+    @State private var hasRestoredSession = false
     @StateObject private var connectivity = FINDRConnectivity()
     @State private var authSession = FINDRSessionController()
     @State private var selectedTab: FINDRTab = .home
@@ -84,6 +85,7 @@ struct ContentView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .task {
             await authSession.restoreSession()
+            hasRestoredSession = true
             if authSession.isAuthenticated {
                 isLoggedOut = false
                 do {
@@ -101,15 +103,16 @@ struct ContentView: View {
 
     private var appContent: some View {
         Group {
-            if isLoggedOut {
-                FINDROnboardingLoginView(authSession: authSession) { isLoggedOut = false }
-            } else if didCompleteOnboarding {
+            if !hasRestoredSession {
+                FINDRSplashView()
+            } else if authSession.isAuthenticated && didCompleteOnboarding {
                 mainExperience
                     .preferredColorScheme(isDarkMode ? .dark : .light)
             } else {
                 OnboardingFlowView(profile: $profile, authSession: authSession) {
                     FINDRProfileStore.save(profile)
                     didCompleteOnboarding = true
+                    isLoggedOut = false
                     syncProfileToServer()
                 }
             }

@@ -6,7 +6,14 @@ struct OnboardingFlowView: View {
     let authSession: FINDRSessionController
     let onComplete: () -> Void
 
-    @State private var step: FINDROnboardingFlowStep = .splash
+    @State private var step: FINDROnboardingFlowStep
+
+    init(profile: Binding<FINDROnboardingProfile>, authSession: FINDRSessionController, onComplete: @escaping () -> Void) {
+        _profile = profile
+        self.authSession = authSession
+        self.onComplete = onComplete
+        _step = State(initialValue: authSession.isAuthenticated ? .profile(1) : .splash)
+    }
 
     var body: some View {
         Group {
