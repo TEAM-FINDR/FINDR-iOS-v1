@@ -8,6 +8,7 @@ let project = Project(
             destinations: .iOS,
             product: .app,
             bundleId: "com.findr.ios",
+            entitlements: "Resources/FINDR.entitlements",
             deploymentTargets: .iOS("17.0"),
             infoPlist: .extendingDefault(
                 with: [

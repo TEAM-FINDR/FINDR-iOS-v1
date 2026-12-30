@@ -63,7 +63,7 @@ struct FINDROnboardingSocialLoginButton: View {
             }
         }
         .buttonStyle(.plain)
-        .accessibilityHint("디자인 시제품에서 프로필 입력 단계로 이동합니다.")
+        .accessibilityHint("로그인 제공자 연결이 필요한 항목입니다.")
     }
 
     @ViewBuilder
