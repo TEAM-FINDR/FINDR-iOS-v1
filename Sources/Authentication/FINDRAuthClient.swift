@@ -101,6 +101,19 @@ final class FINDRAuthClient {
         return (data, response)
     }
 
+    func makeRequest(path: String, method: String, body: Data? = nil) throws -> URLRequest {
+        guard let url = URL(string: "/api/v1\(path)", relativeTo: baseURL)?.absoluteURL else {
+            throw FINDRAuthClientError.missingBaseURL
+        }
+        var request = URLRequest(url: url)
+        request.httpMethod = method
+        if let body {
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = body
+        }
+        return request
+    }
+
     private func post<Response: Decodable, Body: Encodable>(_ path: String, body: Body) async throws -> Response {
         let request = try makeRequest(path: path, body: body)
         let (data, response) = try await send(request)
@@ -122,14 +135,7 @@ final class FINDRAuthClient {
     }
 
     private func makeRequest<Body: Encodable>(path: String, body: Body) throws -> URLRequest {
-        guard let url = URL(string: "/api/v1\(path)", relativeTo: baseURL)?.absoluteURL else {
-            throw FINDRAuthClientError.missingBaseURL
-        }
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try JSONEncoder().encode(body)
-        return request
+        try makeRequest(path: path, method: "POST", body: JSONEncoder().encode(body))
     }
 
     private func serverError(statusCode: Int, data: Data) -> FINDRAuthClientError {

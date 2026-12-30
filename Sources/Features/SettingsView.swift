@@ -6,6 +6,7 @@ struct SettingsView: View {
     let onHelp: () -> Void
     let onLogout: () -> Void
     let onWithdraw: () -> Void
+    let onProfileSaved: () -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var isEditingProfile = false
     @State private var unavailableDocument: String?
@@ -41,7 +42,9 @@ struct SettingsView: View {
             }
         }
         .background(FINDRColor.canvas).toolbar(.hidden, for: .navigationBar)
-        .fullScreenCover(isPresented: $isEditingProfile) { MyProfileEditorView(profile: $profile) {} }
+        .fullScreenCover(isPresented: $isEditingProfile) {
+            MyProfileEditorView(profile: $profile, onSave: onProfileSaved)
+        }
         .alert(unavailableDocument ?? "", isPresented: Binding(
             get: { unavailableDocument != nil }, set: { if !$0 { unavailableDocument = nil } }
         )) { Button("확인", role: .cancel) {} } message: {

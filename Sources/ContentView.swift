@@ -8,6 +8,7 @@ struct ContentView: View {
     @AppStorage("FINDR.isLoggedOut") private var isLoggedOut = false
     @State private var accountConfirmation: AccountConfirmation?
     @State private var withdrawalUnavailable = false
+    @State private var profileSyncMessage: String?
     @StateObject private var connectivity = FINDRConnectivity()
     @State private var authSession = FINDRSessionController()
     @State private var selectedTab: FINDRTab = .home
@@ -44,6 +45,9 @@ struct ContentView: View {
                     accountConfirmation = nil
                     if kind == .logout {
                         isLoggedOut = true
+                        didCompleteOnboarding = false
+                        profile = FINDROnboardingProfile()
+                        FINDRProfileStore.save(profile)
                         navigationPath.removeAll()
                         Task { await authSession.logout() }
                     } else {
@@ -55,11 +59,41 @@ struct ContentView: View {
                 SavedOpportunityRemovalToastOverlay(onUndo: undoSavedOpportunityRemoval)
                     .zIndex(17)
             }
+            if let profileSyncMessage {
+                VStack {
+                    Spacer()
+                    HStack(spacing: FINDRSpacing.medium) {
+                        Text(profileSyncMessage)
+                            .font(FINDRFont.bodySmall)
+                            .foregroundStyle(FINDRColor.primaryText)
+                        Spacer(minLength: 0)
+                        Button("확인") { self.profileSyncMessage = nil }
+                            .font(FINDRFont.bodyMedium)
+                            .foregroundStyle(FINDRColor.brand)
+                    }
+                    .padding(FINDRSpacing.large)
+                    .background(FINDRColor.surface, in: RoundedRectangle(cornerRadius: FINDRRadius.medium))
+                    .shadow(color: FINDRShadow.card, radius: 12, y: 4)
+                    .padding(.horizontal, FINDRSpacing.screen)
+                    .padding(.bottom, FINDRSpacing.large)
+                }
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .zIndex(21)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .task {
             await authSession.restoreSession()
-            if authSession.isAuthenticated { isLoggedOut = false }
+            if authSession.isAuthenticated {
+                isLoggedOut = false
+                do {
+                    let remoteProfile = try await FINDRProfileClient(session: authSession).get()
+                    profile = remoteProfile.applying(to: profile)
+                    FINDRProfileStore.save(profile)
+                } catch {
+                    profileSyncMessage = "서버에서 프로필을 불러오지 못해 기기에 저장된 정보를 사용합니다."
+                }
+            }
         }
         .animation(.easeInOut(duration: 0.2), value: savedRemovalToastOpportunity)
         .alert("회원 탈퇴 서비스 미연결", isPresented: $withdrawalUnavailable) { Button("확인", role: .cancel) {} } message: { Text("계정 삭제 서비스가 연결되어 있지 않아 탈퇴를 처리할 수 없어요.") }
@@ -76,6 +110,7 @@ struct ContentView: View {
                 OnboardingFlowView(profile: $profile, authSession: authSession) {
                     FINDRProfileStore.save(profile)
                     didCompleteOnboarding = true
+                    syncProfileToServer()
                 }
             }
         }
@@ -141,7 +176,8 @@ struct ContentView: View {
                     case .settings:
                         SettingsView(profile: $profile, onNotifications: openNotificationSettings,
                                      onHelp: { navigationPath.append(.help) },
-                                     onLogout: { accountConfirmation = .logout }, onWithdraw: { accountConfirmation = .withdrawal })
+                                     onLogout: { accountConfirmation = .logout }, onWithdraw: { accountConfirmation = .withdrawal },
+                                     onProfileSaved: syncProfileToServer)
                     case .activityHistory:
                         ActivityHistoryView()
                     case .help:
@@ -358,7 +394,8 @@ struct ContentView: View {
                 onOpenSettings: { navigationPath.append(.settings) },
                 onOpenActivityHistory: { navigationPath.append(.activityHistory) },
                 onOpenHelp: { navigationPath.append(.help) },
-                onLogout: { accountConfirmation = .logout }
+                onLogout: { accountConfirmation = .logout },
+                onProfileSaved: syncProfileToServer
             )
         }
     }
@@ -372,6 +409,17 @@ struct ContentView: View {
                 FINDRProfileStore.save(profile)
             }
         )
+    }
+
+    private func syncProfileToServer() {
+        guard authSession.isAuthenticated else { return }
+        Task {
+            do {
+                try await FINDRProfileClient(session: authSession).update(from: profile)
+            } catch {
+                profileSyncMessage = "프로필 변경을 서버에 저장하지 못했습니다. 네트워크를 확인해 주세요."
+            }
+        }
     }
 
     private var ownedConditions: Set<FINDRProfileCondition> {

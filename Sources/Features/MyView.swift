@@ -17,6 +17,7 @@ struct MyView: View {
     let onOpenActivityHistory: () -> Void
     let onOpenHelp: () -> Void
     let onLogout: () -> Void
+    let onProfileSaved: () -> Void
     @State private var activeEditor: MYEditorDestination?
     @State private var shouldShowProfileSaveConfirmation = false
     @State private var isProfileSaveConfirmationVisible = false
@@ -71,9 +72,10 @@ struct MyView: View {
         .fullScreenCover(item: $activeEditor, onDismiss: presentSaveConfirmationIfNeeded) { destination in
             switch destination {
             case .profile:
-                MyProfileEditorView(profile: $profile) {}
+                MyProfileEditorView(profile: $profile, onSave: onProfileSaved)
             case .interests:
                 MyInterestsEditorView(profile: $profile) {
+                    onProfileSaved()
                     shouldShowProfileSaveConfirmation = true
                 }
             }

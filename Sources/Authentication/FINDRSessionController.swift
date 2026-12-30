@@ -90,6 +90,11 @@ final class FINDRSessionController {
         return result
     }
 
+    func sendAuthorized(path: String, method: String, body: Data? = nil) async throws -> (Data, HTTPURLResponse) {
+        guard let client else { throw FINDRAuthClientError.missingBaseURL }
+        return try await sendAuthorized(client.makeRequest(path: path, method: method, body: body))
+    }
+
     private func validAccessToken() async throws -> String {
         if let accessToken, accessTokenExpiresAt > Date().addingTimeInterval(30) { return accessToken }
         return try await refreshAccessToken()
