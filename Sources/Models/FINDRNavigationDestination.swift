@@ -9,6 +9,7 @@ enum FINDRNavigationDestination: Hashable {
     case search
     case settings
     case activityHistory
+    case profileHistory
     case help
     case searchResults
 }

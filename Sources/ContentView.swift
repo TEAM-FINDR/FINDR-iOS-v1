@@ -180,6 +180,8 @@ struct ContentView: View {
                                      onProfileSaved: syncProfileToServer)
                     case .activityHistory:
                         ActivityHistoryView()
+                    case .profileHistory:
+                        ProfileHistoryView(session: authSession)
                     case .help:
                         HelpView()
                     case .notificationSettings:
@@ -393,6 +395,7 @@ struct ContentView: View {
                 onPresentConditionSheet: { isConditionSheetPresented = true },
                 onOpenSettings: { navigationPath.append(.settings) },
                 onOpenActivityHistory: { navigationPath.append(.activityHistory) },
+                onOpenProfileHistory: { navigationPath.append(.profileHistory) },
                 onOpenHelp: { navigationPath.append(.help) },
                 onLogout: { accountConfirmation = .logout },
                 onProfileSaved: syncProfileToServer

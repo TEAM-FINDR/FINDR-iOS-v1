@@ -15,6 +15,7 @@ struct MyView: View {
     let onPresentConditionSheet: () -> Void
     let onOpenSettings: () -> Void
     let onOpenActivityHistory: () -> Void
+    let onOpenProfileHistory: () -> Void
     let onOpenHelp: () -> Void
     let onLogout: () -> Void
     let onProfileSaved: () -> Void
@@ -36,6 +37,7 @@ struct MyView: View {
     }
     private let menuItems: [(String, String)] = [
         ("활동 기록", FINDRAssetName.clock),
+        ("프로필 상세 이력", FINDRAssetName.profile),
         ("알림 설정", FINDRAssetName.myNotificationSettings),
         ("도움말", FINDRAssetName.myHelp),
         ("로그아웃", FINDRAssetName.logout)
@@ -209,6 +211,7 @@ struct MyView: View {
                     } else {
                         switch item.0 {
                         case "활동 기록": onOpenActivityHistory()
+                        case "프로필 상세 이력": onOpenProfileHistory()
                         case "도움말": onOpenHelp()
                         default: onLogout()
                         }
