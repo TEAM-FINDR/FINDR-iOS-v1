@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @Binding var profile: FINDROnboardingProfile
+    let authSession: FINDRSessionController
     let onNotifications: () -> Void
     let onHelp: () -> Void
     let onLogout: () -> Void
@@ -10,6 +11,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var isEditingProfile = false
     @State private var unavailableDocument: String?
+    @State private var account: FINDRAccountSnapshot?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -17,7 +19,7 @@ struct SettingsView: View {
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 24) {
                     section("계정") {
-                        row("로그인 계정", icon: "Figma_254d1", value: "카카오") {
+                        row("로그인 계정", icon: "Figma_254d1", value: account?.email ?? (authSession.isAuthenticated ? "연결됨" : "로그인 필요")) {
                             unavailableDocument = "로그인 계정"
                         }
                         row("프로필 수정", icon: "Figma_1093f") { isEditingProfile = true }
@@ -42,6 +44,7 @@ struct SettingsView: View {
             }
         }
         .background(FINDRColor.canvas).toolbar(.hidden, for: .navigationBar)
+        .task { await loadAccount() }
         .fullScreenCover(isPresented: $isEditingProfile) {
             MyProfileEditorView(profile: $profile, onSave: onProfileSaved)
         }
@@ -50,6 +53,11 @@ struct SettingsView: View {
         )) { Button("확인", role: .cancel) {} } message: {
             Text(unavailableDocument == "로그인 계정" ? "아직 로그인된 계정이 없어요." : unavailableDocument == "앱 버전 1.0.0" ? "현재 앱 버전은 1.0.0이에요." : "현재 문서를 제공할 수 없어요.")
         }
+    }
+
+    private func loadAccount() async {
+        guard authSession.isAuthenticated else { return }
+        account = try? await FINDRAccountClient(session: authSession).getCurrentAccount()
     }
 
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {

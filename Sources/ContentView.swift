@@ -174,7 +174,7 @@ struct ContentView: View {
                             onSelectDestination: openNotificationDestination
                         )
                     case .settings:
-                        SettingsView(profile: $profile, onNotifications: openNotificationSettings,
+                        SettingsView(profile: $profile, authSession: authSession, onNotifications: openNotificationSettings,
                                      onHelp: { navigationPath.append(.help) },
                                      onLogout: { accountConfirmation = .logout }, onWithdraw: { accountConfirmation = .withdrawal },
                                      onProfileSaved: syncProfileToServer)
