@@ -23,6 +23,7 @@ struct FINDRProfileHistoryRecord: Decodable, Identifiable, Sendable {
     let name: String
     let acquiredAt: String?
     let createdAt: String
+    let metadata: [String: FINDRJSONValue]?
 }
 
 struct FINDRProfileHistoryPage: Decodable, Sendable {
@@ -31,18 +32,29 @@ struct FINDRProfileHistoryPage: Decodable, Sendable {
     let total: Int
 }
 
-struct FINDRJSONValue: Encodable {
+struct FINDRJSONValue: Codable, Sendable {
     private let value: Value
 
     init(_ value: Value) { self.value = value }
 
-    enum Value {
+    enum Value: Sendable {
         case string(String)
         case number(Double)
         case boolean(Bool)
         case object([String: FINDRJSONValue])
         case array([FINDRJSONValue])
         case null
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        if container.decodeNil() { value = .null }
+        else if let boolean = try? container.decode(Bool.self) { value = .boolean(boolean) }
+        else if let number = try? container.decode(Double.self) { value = .number(number) }
+        else if let string = try? container.decode(String.self) { value = .string(string) }
+        else if let object = try? container.decode([String: FINDRJSONValue].self) { value = .object(object) }
+        else if let array = try? container.decode([FINDRJSONValue].self) { value = .array(array) }
+        else { throw DecodingError.dataCorruptedError(in: container, debugDescription: "Unsupported JSON metadata value") }
     }
 
     func encode(to encoder: Encoder) throws {
@@ -77,12 +89,12 @@ struct FINDRProfileHistoryClient {
         return try JSONDecoder().decode(FINDRProfileHistoryPage.self, from: data)
     }
 
-    func create(kind: FINDRProfileHistoryKind, name: String, acquiredAt: String?) async throws {
-        try await sendItem(kind: kind, method: "POST", id: nil, name: name, acquiredAt: acquiredAt)
+    func create(kind: FINDRProfileHistoryKind, name: String, acquiredAt: String?, metadata: [String: FINDRJSONValue] = [:]) async throws {
+        try await sendItem(kind: kind, method: "POST", id: nil, name: name, acquiredAt: acquiredAt, metadata: metadata)
     }
 
-    func updateExperience(id: String, name: String, acquiredAt: String?) async throws {
-        try await sendItem(kind: .experiences, method: "PATCH", id: id, name: name, acquiredAt: acquiredAt)
+    func updateExperience(id: String, name: String, acquiredAt: String?, metadata: [String: FINDRJSONValue]) async throws {
+        try await sendItem(kind: .experiences, method: "PATCH", id: id, name: name, acquiredAt: acquiredAt, metadata: metadata)
     }
 
     func delete(kind: FINDRProfileHistoryKind, id: String) async throws {
@@ -95,8 +107,8 @@ struct FINDRProfileHistoryClient {
         }
     }
 
-    private func sendItem(kind: FINDRProfileHistoryKind, method: String, id: String?, name: String, acquiredAt: String?) async throws {
-        let body = ItemBody(name: name, acquiredAt: acquiredAt, metadata: [:])
+    private func sendItem(kind: FINDRProfileHistoryKind, method: String, id: String?, name: String, acquiredAt: String?, metadata: [String: FINDRJSONValue]) async throws {
+        let body = ItemBody(name: name, acquiredAt: acquiredAt, metadata: metadata)
         let path = "/profile/\(kind.rawValue)" + (id.map { "/\($0)" } ?? "")
         let (data, response) = try await session.sendAuthorized(
             path: path,

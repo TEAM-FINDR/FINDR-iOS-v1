@@ -159,7 +159,12 @@ struct ProfileHistoryView: View {
     private func save(name: String, acquiredAt: String?) async throws {
         let client = FINDRProfileHistoryClient(session: session)
         if let editingRecord {
-            try await client.updateExperience(id: editingRecord.id, name: name, acquiredAt: acquiredAt)
+            try await client.updateExperience(
+                id: editingRecord.id,
+                name: name,
+                acquiredAt: acquiredAt,
+                metadata: editingRecord.metadata ?? [:]
+            )
         } else {
             try await client.create(kind: selectedKind, name: name, acquiredAt: acquiredAt)
         }
