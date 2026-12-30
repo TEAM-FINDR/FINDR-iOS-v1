@@ -3,6 +3,7 @@ import UserNotifications
 
 struct OnboardingFlowView: View {
     @Binding var profile: FINDROnboardingProfile
+    let authSession: FINDRSessionController
     let onComplete: () -> Void
 
     @State private var step: FINDROnboardingFlowStep = .splash
@@ -19,7 +20,7 @@ struct OnboardingFlowView: View {
                     onContinue: { step = step.advancingIntroduction() }
                 )
             case .login:
-                FINDROnboardingLoginView {
+                FINDROnboardingLoginView(authSession: authSession) {
                     step = .profile(1)
                 }
             case .profile(let page):

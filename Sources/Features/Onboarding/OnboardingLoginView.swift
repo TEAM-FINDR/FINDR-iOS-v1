@@ -1,7 +1,9 @@
 import SwiftUI
 
 struct FINDROnboardingLoginView: View {
+    let authSession: FINDRSessionController
     let onContinue: () -> Void
+    @State private var isEmailAuthPresented = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: FINDRSpacing.medium) {
@@ -17,6 +19,14 @@ struct FINDROnboardingLoginView: View {
                 FINDROnboardingSocialLoginButton(provider: .google, action: onContinue)
             }
 
+            Button("이메일로 로그인 또는 회원가입") {
+                isEmailAuthPresented = true
+            }
+            .font(FINDRFont.bodyMedium)
+            .foregroundStyle(FINDRColor.brand)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, FINDRSpacing.small)
+
             FINDROnboardingLegalNoticeView()
         }
         .padding(.horizontal, FINDRSpacing.screen)
@@ -24,5 +34,8 @@ struct FINDROnboardingLoginView: View {
         .padding(.bottom, 21)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
         .background(Color.white.ignoresSafeArea())
+        .sheet(isPresented: $isEmailAuthPresented) {
+            FINDREmailAuthView(session: authSession, onAuthenticated: onContinue)
+        }
     }
 }

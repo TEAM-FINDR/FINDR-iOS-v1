@@ -68,12 +68,12 @@ struct ContentView: View {
     private var appContent: some View {
         Group {
             if isLoggedOut {
-                FINDROnboardingLoginView { isLoggedOut = false }
+                FINDROnboardingLoginView(authSession: authSession) { isLoggedOut = false }
             } else if didCompleteOnboarding {
                 mainExperience
                     .preferredColorScheme(isDarkMode ? .dark : .light)
             } else {
-                OnboardingFlowView(profile: $profile) {
+                OnboardingFlowView(profile: $profile, authSession: authSession) {
                     FINDRProfileStore.save(profile)
                     didCompleteOnboarding = true
                 }
